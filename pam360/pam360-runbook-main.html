@@ -486,7 +486,7 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); font
 }
 
 /* ── LEGACY COMPONENTS (mantidos para compatibilidade) ── */
-.section { margin-bottom: 100px; padding: 40px 48px; position: relative; display: none; }
+.section { margin-bottom: 100px; padding: 40px 48px; position: relative; }
 .section::before { content: ''; display: block; height: 2px; margin-bottom: 24px; background: linear-gradient(90deg, var(--section-accent, var(--border2)), transparent 70%); }
 .section[data-section="infra"] { --section-accent: var(--teal); }
 .section[data-section="vault"] { --section-accent: var(--purple); }
@@ -1226,173 +1226,12 @@ function initScrollSpy() {
   sections.forEach(section => observer.observe(section));
 }
 
-// ══════════════════════════════════════════
-// UNIFIED SEARCH
-// ══════════════════════════════════════════
-let searchIndex = [];
-let currentSearchMode = 'page';
-let unifiedSearchInput = document.getElementById('unifiedSearch');
-let searchDropdown = document.getElementById('searchDropdown');
-let pageModeBtn = document.getElementById('pageModeBtn');
-let globalModeBtn = document.getElementById('globalModeBtn');
-let searchIcon = document.getElementById('searchIcon');
-
-// Load search index
-async function loadSearchIndex() {
-  try {
-    const response = await fetch('./search-index.json');
-    searchIndex = await response.json();
-  } catch (error) {
-    console.error('Failed to load search index:', error);
-  }
-}
-
-// Highlight matching text
-function highlightText(text, query) {
-  const regex = new RegExp(`(${query})`, 'gi');
-  return text.replace(regex, '<mark class="search-highlight">$1</mark>');
-}
-
-// Page search functionality
-function performPageSearch(query) {
-  const lowerQuery = query.toLowerCase();
-  const sections = document.querySelectorAll('.section');
-  const navItems = document.querySelectorAll('.nav-item');
-  
-  sections.forEach(section => {
-    const text = section.textContent.toLowerCase();
-    const matches = text.includes(lowerQuery);
-    section.style.display = matches ? '' : 'none';
-  });
-  
-  navItems.forEach(item => {
-    const text = item.textContent.toLowerCase();
-    const matches = text.includes(lowerQuery);
-    item.style.display = matches ? '' : 'none';
-  });
-}
-
-// Global search functionality
-function performGlobalSearch(query) {
-  if (query.length < 2) {
-    searchDropdown.classList.remove('open');
-    return;
-  }
-
-  const lowerQuery = query.toLowerCase();
-  const results = searchIndex.filter(item => {
-    return item.section.toLowerCase().includes(lowerQuery) ||
-           item.tags.some(tag => tag.toLowerCase().includes(lowerQuery)) ||
-           item.excerpt.toLowerCase().includes(lowerQuery);
-  });
-
-  // Group results by guide
-  const groupedResults = {};
-  results.forEach(item => {
-    if (!groupedResults[item.guide]) {
-      groupedResults[item.guide] = [];
-    }
-    groupedResults[item.guide].push(item);
-  });
-
-  // Render dropdown
-  renderGlobalSearchResults(groupedResults, query);
-}
-
-// Render search results
-function renderGlobalSearchResults(groupedResults, query) {
-  searchDropdown.innerHTML = '';
-  
-  if (Object.keys(groupedResults).length === 0) {
-    searchDropdown.innerHTML = '<div class="search-no-results">Nenhum resultado encontrado</div>';
-  } else {
-    Object.entries(groupedResults).forEach(([guide, items]) => {
-      const group = document.createElement('div');
-      group.className = 'search-group';
-      
-      const header = document.createElement('div');
-      header.className = 'search-group-header';
-      header.textContent = guide;
-      group.appendChild(header);
-      
-      items.forEach(item => {
-        const result = document.createElement('a');
-        result.className = 'search-result';
-        result.href = item.file + item.anchor;
-        result.innerHTML = `
-          <div class="search-result-title">${highlightText(item.section, query)}</div>
-          <div class="search-result-excerpt">${highlightText(item.excerpt, query)}</div>
-          <div class="search-result-badge">${guide}</div>
-        `;
-        group.appendChild(result);
-      });
-      
-      searchDropdown.appendChild(group);
-    });
-  }
-  
-  searchDropdown.classList.add('open');
-}
-
-// Mode toggle functionality
-function switchSearchMode(mode) {
-  currentSearchMode = mode;
-  
-  // Update button states
-  pageModeBtn.classList.toggle('active', mode === 'page');
-  globalModeBtn.classList.toggle('active', mode === 'global');
-  
-  // Update icon and placeholder
-  if (mode === 'page') {
-    searchIcon.textContent = '🔍';
-    unifiedSearchInput.placeholder = 'Buscar nesta página…';
-    unifiedSearchInput.classList.remove('global-mode');
-  } else {
-    searchIcon.textContent = '🔎';
-    unifiedSearchInput.placeholder = 'Buscar em todos os guias…';
-    unifiedSearchInput.classList.add('global-mode');
-  }
-  
-  // Clear search and close dropdown
-  unifiedSearchInput.value = '';
-  searchDropdown.classList.remove('open');
-  
-  // Reset page visibility
-  document.querySelectorAll('.section, .nav-item').forEach(element => {
-    element.style.display = '';
-  });
-}
-
-// Event listeners
-pageModeBtn.addEventListener('click', () => switchSearchMode('page'));
-globalModeBtn.addEventListener('click', () => switchSearchMode('global'));
-
-unifiedSearchInput.addEventListener('input', (e) => {
-  const query = e.target.value.trim();
-  
-  if (currentSearchMode === 'page') {
-    performPageSearch(query);
-    searchDropdown.classList.remove('open');
-  } else {
-    performGlobalSearch(query);
-  }
-});
-
-// Close dropdown when clicking outside
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('.search-input-wrapper')) {
-    searchDropdown.classList.remove('open');
-  }
-});
-
-// Initialize
-loadSearchIndex();
-
 // ════════════════════════════════════════
 // BACK TO TOP BUTTON
 // ════════════════════════════════════════
 function initBackToTop() {
-  const backToTop = document.getElementById('backToTop');
+  const backToTop = document.getElementById('backTop');
+  if (!backToTop) return;
   
   window.addEventListener('scroll', () => {
     backToTop.classList.toggle('visible', window.scrollY > 300);
