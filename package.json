@@ -1,0 +1,11 @@
+{
+  "name": "it-hub",
+  "private": true,
+  "description": "Testes do IT Hub (site estático). O site não precisa disso para funcionar.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
