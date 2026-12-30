@@ -3933,6 +3933,43 @@ function addCopyButtons() {
 // ════════════════════════════════════════
 renderAll();
 
+// ── FUNÇÕES DE NAVEGAÇÃO (BUG-002: eram chamadas mas não existiam) ──
+// Abre/fecha a tabela de uma categoria ao clicar no cabeçalho (▼).
+function toggleCat(header) {
+  header.classList.toggle('collapsed');
+  const table = header.nextElementSibling;
+  if (table) table.style.display = header.classList.contains('collapsed') ? 'none' : '';
+}
+// Destaca no menu lateral a seção que está na tela.
+function initScrollSpy() {
+  const sections = document.querySelectorAll('[data-section]');
+  const navItems = document.querySelectorAll('.nav-item');
+  if (!sections.length || !('IntersectionObserver' in window)) return;
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const id = entry.target.getAttribute('id');
+      navItems.forEach(item => item.classList.toggle('active', item.getAttribute('href') === '#' + id));
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  sections.forEach(s => observer.observe(s));
+}
+// Botão "↑ Topo": aparece depois de rolar e volta ao início.
+function initBackToTop() {
+  const btn = document.getElementById('backToTop');
+  if (!btn) return;
+  window.addEventListener('scroll', () => btn.classList.toggle('visible', window.scrollY > 300));
+  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+}
+// Barra fina no topo que mostra quanto da página já foi lida.
+function updateProgressBar() {
+  const bar = document.getElementById('progressBar');
+  if (!bar) return;
+  const scrolled = document.documentElement.scrollTop || document.body.scrollTop;
+  const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+  bar.style.width = (height > 0 ? (scrolled / height) * 100 : 0) + '%';
+}
+
 // ── INIT NEW FEATURES ───────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   addCopyButtons();
